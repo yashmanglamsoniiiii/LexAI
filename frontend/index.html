@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>LexAI — Legal Document Intelligence</title>
+  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+  <!-- Animated background -->
+  <div class="bg-canvas">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="grid-lines"></div>
+    <div class="noise-overlay"></div>
+  </div>
+
+  <!-- Header -->
+  <header class="header glass-card">
+    <div class="logo">
+      <span class="logo-icon">⚖</span>
+      <span class="logo-text">Lex<em>AI</em></span>
+    </div>
+    <nav class="nav-pills">
+      <button class="pill active" onclick="showTab('ask')">Ask Law</button>
+      <button class="pill" onclick="showTab('upload')">Upload Doc</button>
+      <button class="pill" onclick="showTab('datasets')">Datasets</button>
+    </nav>
+    <div class="status-dot">
+      <span class="dot pulse"></span>
+      <span class="status-label">Online</span>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="main-container">
+
+    <!-- ─── TAB: ASK LAW ─── -->
+    <section id="tab-ask" class="tab-section active">
+      <div class="hero-text">
+        <h1 class="headline">
+          Ask any question about<br/>
+          <span class="highlight">Laws, Rules & Contracts</span>
+        </h1>
+        <p class="subline">Powered by Retrieval-Augmented Generation over the Indian Constitution, IPC & more.</p>
+      </div>
+
+      <!-- Query Box -->
+      <div class="query-card glass-card">
+        <div class="query-header">
+          <span class="tag">Legal Query</span>
+        </div>
+        <textarea
+          id="queryInput"
+          class="query-textarea"
+          placeholder="e.g. What are the fundamental rights under the Indian Constitution? Or what are conditions for bail under CrPC?"
+          rows="3"
+        ></textarea>
+        <div class="query-footer">
+          <div class="model-badge">
+            <span class="mono">BGE-small-en</span> + <span class="mono">Mistral-7B</span>
+          </div>
+          <button class="ask-btn" onclick="askQuestion()">
+            <span class="btn-text">Search & Answer</span>
+            <span class="btn-arrow">→</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Loader -->
+      <div id="loader" class="loader hidden">
+        <div class="loader-bar"></div>
+        <p class="loader-text">Searching legal corpus…</p>
+      </div>
+
+      <!-- Answer Card -->
+      <div id="answerCard" class="answer-card glass-card hidden">
+        <div class="answer-header">
+          <span class="tag green">Answer</span>
+          <button class="copy-btn" onclick="copyAnswer()">Copy</button>
+        </div>
+        <div id="answerText" class="answer-body"></div>
+
+        <div class="divider"></div>
+
+        <div class="sources-section">
+          <p class="sources-title">📌 Sources Retrieved</p>
+          <div id="sourcesList" class="sources-list"></div>
+        </div>
+      </div>
+
+      <!-- Sample Questions -->
+      <div class="samples-section">
+        <p class="samples-label">Try these questions →</p>
+        <div class="samples-grid">
+          <button class="sample-chip" onclick="fillSample(this)">What are Fundamental Rights under Article 12-35?</button>
+          <button class="sample-chip" onclick="fillSample(this)">When can police arrest without a warrant under IPC?</button>
+          <button class="sample-chip" onclick="fillSample(this)">What is the right to constitutional remedies?</button>
+          <button class="sample-chip" onclick="fillSample(this)">Explain Article 370 and its provisions.</button>
+          <button class="sample-chip" onclick="fillSample(this)">What are the duties of a Director under Companies Act?</button>
+          <button class="sample-chip" onclick="fillSample(this)">Define cognizable and non-cognizable offences.</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── TAB: UPLOAD ─── -->
+    <section id="tab-upload" class="tab-section hidden">
+      <div class="hero-text">
+        <h1 class="headline">Upload Your<br/><span class="highlight">Legal Document</span></h1>
+        <p class="subline">Upload contracts, agreements or legal PDFs and query them instantly.</p>
+      </div>
+
+      <div class="upload-card glass-card">
+        <div class="upload-zone" id="dropZone" ondrop="handleDrop(event)" ondragover="event.preventDefault()">
+          <div class="upload-icon">📄</div>
+          <p class="upload-title">Drop your PDF here</p>
+          <p class="upload-sub">or</p>
+          <label class="upload-label" for="fileInput">Browse File</label>
+          <input type="file" id="fileInput" accept=".pdf,.txt" onchange="handleFile(event)" hidden/>
+          <p class="upload-hint">Supports PDF, TXT • Max 20MB</p>
+        </div>
+        <div id="fileInfo" class="file-info hidden"></div>
+        <button class="ask-btn full-width" onclick="ingestDocument()">
+          <span class="btn-text">Ingest & Index Document</span>
+          <span class="btn-arrow">↑</span>
+        </button>
+      </div>
+
+      <div id="ingestStatus" class="ingest-status hidden glass-card"></div>
+    </section>
+
+    <!-- ─── TAB: DATASETS ─── -->
+    <section id="tab-datasets" class="tab-section hidden">
+      <div class="hero-text">
+        <h1 class="headline">Legal<br/><span class="highlight">Datasets Used</span></h1>
+        <p class="subline">Open-source legal corpora powering this RAG system.</p>
+      </div>
+
+      <div class="datasets-grid">
+        <div class="dataset-card glass-card">
+          <div class="ds-icon">⚖️</div>
+          <h3 class="ds-title">Indian Constitution</h3>
+          <p class="ds-desc">Full text of the Constitution of India including all 395 articles, schedules and amendments.</p>
+          <div class="ds-tags"><span class="ds-tag">395 Articles</span><span class="ds-tag">8 Schedules</span></div>
+          <a class="ds-link" href="https://www.india.gov.in/my-government/constitution-india" target="_blank">View Source ↗</a>
+        </div>
+        <div class="dataset-card glass-card">
+          <div class="ds-icon">📜</div>
+          <h3 class="ds-title">CUAD Dataset</h3>
+          <p class="ds-desc">13,000+ contract clauses labelled across 41 clause types. Best dataset for contract AI.</p>
+          <div class="ds-tags"><span class="ds-tag">13K Clauses</span><span class="ds-tag">41 Types</span></div>
+          <a class="ds-link" href="https://huggingface.co/datasets/cuad" target="_blank">View on HuggingFace ↗</a>
+        </div>
+        <div class="dataset-card glass-card">
+          <div class="ds-icon">🏛️</div>
+          <h3 class="ds-title">Harvard CaseLaw</h3>
+          <p class="ds-desc">Millions of US court cases from Harvard's Caselaw Access Project. Ideal for precedent retrieval.</p>
+          <div class="ds-tags"><span class="ds-tag">6.9M Cases</span><span class="ds-tag">US Courts</span></div>
+          <a class="ds-link" href="https://case.law" target="_blank">Visit CAP ↗</a>
+        </div>
+        <div class="dataset-card glass-card">
+          <div class="ds-icon">🔍</div>
+          <h3 class="ds-title">ContractNLI</h3>
+          <p class="ds-desc">NLI dataset of real contracts for clause entailment. Popular in legal NLP research.</p>
+          <div class="ds-tags"><span class="ds-tag">607 Contracts</span><span class="ds-tag">NLI</span></div>
+          <a class="ds-link" href="https://stanfordnlp.github.io/contract-nli/" target="_blank">Stanford NLP ↗</a>
+        </div>
+        <div class="dataset-card glass-card">
+          <div class="ds-icon">📊</div>
+          <h3 class="ds-title">SEC EDGAR Filings</h3>
+          <p class="ds-desc">10-K and 10-Q filings from the SEC. Great for corporate governance and financial law.</p>
+          <div class="ds-tags"><span class="ds-tag">10-K</span><span class="ds-tag">10-Q</span><span class="ds-tag">SEC</span></div>
+          <a class="ds-link" href="https://www.sec.gov/edgar" target="_blank">Visit EDGAR ↗</a>
+        </div>
+        <div class="dataset-card glass-card">
+          <div class="ds-icon">🇮🇳</div>
+          <h3 class="ds-title">IndianKanoon Corpus</h3>
+          <p class="ds-desc">Comprehensive Indian case law database with Supreme Court and High Court judgments.</p>
+          <div class="ds-tags"><span class="ds-tag">SC Judgments</span><span class="ds-tag">HC Judgments</span></div>
+          <a class="ds-link" href="https://indiankanoon.org" target="_blank">IndianKanoon ↗</a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="api.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
